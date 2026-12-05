@@ -121,7 +121,7 @@ a {
     font-size: 20px;
     white-space: nowrap;
     text-decoration: none;
-    transition: background-color 0.3s ease, color 0.3s ease, tranform 0.3s ease;
+    transition: background-color 0.3s ease, color 0.3s ease, transform 0.3s ease;
 }
 
 .nav_item:hover {

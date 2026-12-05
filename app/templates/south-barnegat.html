@@ -6,8 +6,8 @@
     <div class="popup_box">
         <h2>Wind Prediction Results:</h2>
         <div class="paragraph">
-            <p><b>Predicted wind speed:</b> {{ data["wind_pred"] }}</p>
-            <p><b>Predicted wind gust:</b> {{ data["gust_pred"] }}</p>
+            <p><b>Predicted wind speed:</b> {{ data["wind_pred"] }} (mph)</p>
+            <p><b>Predicted wind gust:</b> {{ data["gust_pred"] }} (mph)</p>
             <p><b>Predicted direction:</b> {{ data["direction"]["degree"] }}° ({{ data["direction"]["label"] }})</p>
             <p><b>Is this a Onshore Breeze?</b> {{ data["onshore"] }}</p>
             <p><b>Beaufort Scale:</b> {{ data["beaufort_scale"]}}/12 </p>

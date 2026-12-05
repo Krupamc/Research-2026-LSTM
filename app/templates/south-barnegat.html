@@ -10,6 +10,11 @@
             <p><b>Predicted wind gust:</b> {{ data["gust_pred"] }}</p>
             <p><b>Predicted direction:</b> {{ data["direction"]["degree"] }}° ({{ data["direction"]["label"] }})</p>
             <p><b>Is this a Onshore Breeze?</b> {{ data["onshore"] }}</p>
+            <p><b>Beaufort Scale:</b> {{ data["beaufort_scale"]}}/12 </p>
+            <p><b>{{ data["description"] }}</b></p>
+            <p><b>Bay:</b> {{ data["sea"] }}</p>
+            <p><b>Land:</b> {{ data["land"] }} </p>
+            
         </div>
         <button type="button" class="button" id="download_csv">Download CSV</button>
         <a href="/south-barnegat" class="button">OK</a>

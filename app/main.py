@@ -1,7 +1,9 @@
-from fastapi import FastAPI, Request, Form, Query
+from fastapi import FastAPI, Request, Form, Query, HTTPException
 from fastapi.responses import PlainTextResponse, HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
+from fastapi.exception_handlers import http_exception_handler
 import os, csv, io
 from pathlib import Path
 from joblib import load
@@ -22,6 +24,12 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+@app.exception_handler(HTTPException)
+async def not_found(request: Request, exc: HTTPException):
+    if exc.status_code == 404:
+        return templates.TemplateResponse(request, "404.html", {"request": request, "title": "404", "detail": exc.detail}, exc.status_code)
+    return await http_exception_handler(request, exc)
 
 @app.get("/", response_class=HTMLResponse)
 def root(request: Request):

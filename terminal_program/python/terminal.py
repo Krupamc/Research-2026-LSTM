@@ -29,7 +29,7 @@ def bouncing_bar():
 print()
 print("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n")
 print("South Barnegat Bay Onshore Wind Model Prediction with the Use of Long Short-Term Memory Neural Networks - Terminal Program for Real-Time Predictions\n")
-print("Written by ----- \nWritten in Python 3.11.14\n")
+print("Written by Krupam \nWritten in Python 3.11.14\n")
 
 while True:
     reply = input("------Press Enter to continue-----").strip().lower()
@@ -490,8 +490,106 @@ print(f"-----Wind Gust: {gust_pred_lr}-----")
 print(f"-----Wind Direction Degrees: {direction_pred_deg}-----")
 print(f"-----Wind Direction Label: {direction_pred_label}-----")
 print(f"-----Onshore Breeze from Direction: {onshore_pred_flag}-----")
-if (speed_pred_lr >= 10) or (gust_pred_lr >= 10):
-    print("\nBe careful on the water. High wind speeds predicted.\n")
+print()
+
+# Beaufort Scaled
+beaufort = {
+    "Calm": {
+        "Force": 0,
+        "mph": (0, 1),
+        "Sea": "Sea like a mirror.",
+        "Land": "Calm; smoke rises vertically.",
+    },
+    "Light Air": {
+        "Force": 1,
+        "mph": (1, 3),
+        "Sea": "Ripples with the appearance of scales are formed, but without foam crests.",
+        "Land": "Direction of wind shown by smoke drift, but not by wind vanes.",
+    },
+    "Light Breeze": {
+        "Force": 2,
+        "mph": (4, 7),
+        "Sea": "Small wavelets, still short, but more pronounced. Crests have a glassy appearance and do not break.",
+        "Land": "Wind felt on face; leaves rustle; ordinary vanes moved by wind.",
+    },
+    "Gentle Breeze": {
+        "Force": 3,
+        "mph": (8, 12),
+        "Sea": "Large wavelets. Crests begin to break. Foam of glassy appearance. Perhaps scattered white horses.",
+        "Land": "Leaves and small twigs in constant motion; wind extends light flag.",
+    },
+    "Moderate Breeze": {
+        "Force": 4,
+        "mph": (13, 18),
+        "Sea": "Small waves, becoming larger; fairly frequent white horses.",
+        "Land": "Raises dust and loose paper; small branches are moved.",
+    },
+    "Fresh Breeze": {
+        "Force": 5,
+        "mph": (19, 24),
+        "Sea": "Moderate waves, taking a more pronounced long form; many white horses are formed.",
+        "Land": "Small trees in leaf begin to sway; crested wavelets form on inland waters.",
+    },
+    "Strong Breeze": {
+        "Force": 6,
+        "mph": (25, 31),
+        "Sea": "Large waves begin to form; the white foam crests are more extensive everywhere.",
+        "Land": "Large branches in motion; whistling heard in telegraph wires; umbrellas used with difficulty.",
+    },
+    "Near Gale": {
+        "Force": 7,
+        "mph": (32, 38),
+        "Sea": "Sea heaps up and white foam from breaking waves begins to be blown in streaks along the direction of the wind.",
+        "Land": "Whole trees in motion; inconvenience felt when walking against the wind.",
+    },
+    "Gale": {
+        "Force": 8,
+        "mph": (39, 46),
+        "Sea": "Moderately high waves of greater length; edges of crests begin to break into spindrift. The foam is blown in well-marked streaks along the direction of the wind.",
+        "Land": "Breaks twigs off trees; generally impedes progress.",
+    },
+    "Severe Gale": {
+        "Force": 9,
+        "mph": (47, 54),
+        "Sea": "High waves. Dense streaks of foam along the direction of the wind. Crests of waves begin to topple, tumble and roll over. Spray may affect visibility.",
+        "Land": "Slight structural damage occurs (chimney-pots and slates removed).",
+    },
+    "Storm": {
+        "Force": 10,
+        "mph": (55, 63),
+        "Sea": "Very high waves with long overhanging crests. The resulting foam, in great patches, is blown in dense white streaks along the direction of the wind. On the whole the surface of the sea takes on a white appearance. The tumbling of the sea becomes heavy and shock-like. Visibility affected.",
+        "Land": "Seldom experienced inland; trees uprooted; considerable structural damage occurs.",
+    },
+    "Violent Storm": {
+        "Force": 11,
+        "mph": (64, 72),
+        "Sea": "Exceptionally high waves (small and medium-size ships might be for a time lost to view behind the waves). The sea is completely covered with long white patches of foam lying along the direction of the wind. Everywhere the edges of the wave crests are blown into froth. Visibility affected.",
+        "Land": "Very rarely experienced; accompanied by wide-spread damage.",
+    },
+    "Hurricane": {
+        "Force": 12,
+        "mph": (73, 83),
+        "Sea": "The air is filled with foam and spray. Sea completely white with driving spray; visibility very seriously affected.",
+        "Land": "See Saffir-Simpson Hurricane Scale: https://www.weather.gov/mfl/saffirsimpson",
+    },
+}
+
+def beaufort_from_mph(speed):
+    speed = max(speed, 0)
+    match = None
+    for name, info in beaufort.items():
+        if speed >= info["mph"][0]:
+            match = name
+        else: break
+    return match, beaufort[match]
+
+match, beaufort = beaufort_from_mph(speed_pred_lr)
+
+print(f"-----Wind Description: {match}-----")
+print(f"-----Beafort Scale Force: {beaufort['Force']}-----")
+print(f"-----Sea Description: {beaufort['Sea']}-----")
+print(f"-----Land Description: {beaufort['Land']}")
+
 print()
 print("---------")
 print("---------")

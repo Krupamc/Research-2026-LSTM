@@ -132,7 +132,7 @@ def historical_replay(request: Request, index: int = Query(default=0, ge=0)):
     return templates.TemplateResponse(request, "replay.html", {"active_page": "replay", "forecast": forecast, "index": index, "total": len(df)})
 
 @app.post("/south-barnegat")
-def south_barnegat_input(request: Request, observed_time: str = Form(), mainland_temp: float = Form(), humidity: float = Form(), wind_dir: str = Form(), wind_speed: float = Form(), wind_gust: float = Form(), pressure: float = Form(), precipitation: float = Form(), salinity: float = Form(), lbi_temp: float = Form(), bay_temp: float = Form(), ocean_temp: float = Form(), air_in_celsius: bool = Form(), water_in_celsius: bool = Form()):
+def south_barnegat_input(request: Request, model: str = Form(), observed_time: str = Form(), mainland_temp: float = Form(), humidity: float = Form(), wind_dir: str = Form(), wind_speed: float = Form(), wind_gust: float = Form(), pressure: float = Form(), precipitation: float = Form(), salinity: float = Form(), lbi_temp: float = Form(), bay_temp: float = Form(), ocean_temp: float = Form(), air_in_celsius: bool = Form(), water_in_celsius: bool = Form()):
     # Load models/scaler
     dir = os.path.dirname(__file__)
     model_dir = os.path.join(dir, "models")
@@ -140,6 +140,8 @@ def south_barnegat_input(request: Request, observed_time: str = Form(), mainland
     scaler_x = load(os.path.join(model_dir, "scaler_x.joblib"))
     lr_speed = load(os.path.join(model_dir, "wind_speed_linear.joblib"))
     lr_gust = load(os.path.join(model_dir, "wind_gust_linear.joblib"))
+    lr_dir = load(os.path.join(model_dir, "wind_dir_linear.joblib"))
+    lr_onshore = load(os.path.join(model_dir, "onshore_linear.joblib"))
 
     direction_map = {
         "N": 0, "NNE": 1, "NE": 2, "ENE": 3, 
@@ -189,53 +191,82 @@ def south_barnegat_input(request: Request, observed_time: str = Form(), mainland
     if wind_dir_bin in onshore_degrees:
         onshore_flag = 1
 
-    # Input data into one array
-    data = np.array([
-        mainland_temp,
-        humidity,
-        wind_dir_bin,
-        wind_gust,
-        pressure,
-        precipitation,
-        bay_temp,
-        salinity,
-        lbi_temp,
-        ocean_temp,
-        onshore_flag,
-        upwelling_flag,
-    ]).reshape(1, -1)
+    # Linear predictions
+    def lr_wind():
+        # Input data into one array
+        data = np.array([
+            mainland_temp,
+            humidity,
+            wind_dir_bin,
+            wind_gust,
+            pressure,
+            precipitation,
+            bay_temp,
+            salinity,
+            lbi_temp,
+            ocean_temp,
+            onshore_flag,
+            upwelling_flag,
+        ]).reshape(1, -1)
 
-    scaledx = scaler_x.transform(data)
+        scaledx = scaler_x.transform(data)
 
-    # Predict wind
-    scaled_wind = lr_speed.predict(scaledx)
-    wind_pred = float(scaled_wind.squeeze())
-    wind_pred = np.maximum(wind_pred, 0.0)
-    wind_pred = np.round(wind_pred, 2)
+        # Predict wind
+        lr_scaled_wind = lr_speed.predict(scaledx)
+        lr_wind_pred = float(lr_scaled_wind.squeeze())
+        lr_wind_pred = np.maximum(lr_wind_pred, 0.0)
+        return np.round(lr_wind_pred, 2)
 
-    # Input into another array
-    data = np.array([
-        mainland_temp,
-        humidity,
-        wind_dir_bin,
-        wind_speed,
-        pressure,
-        precipitation,
-        bay_temp,
-        salinity,
-        lbi_temp,
-        ocean_temp,
-        onshore_flag,
-        upwelling_flag,
-    ]).reshape(1, -1)
+    def lr_gust():
+        # Input into another array
+        data = np.array([
+            mainland_temp,
+            humidity,
+            wind_dir_bin,
+            wind_speed,
+            pressure,
+            precipitation,
+            bay_temp,
+            salinity,
+            lbi_temp,
+            ocean_temp,
+            onshore_flag,
+            upwelling_flag,
+        ]).reshape(1, -1)
 
-    scaledx = scaler_x.transform(data)
+        scaledx = scaler_x.transform(data)
 
-    # predict wind gust
-    scaled_gust = lr_gust.predict(scaledx)
-    gust_pred = float(scaled_gust.squeeze())
-    gust_pred = np.maximum(gust_pred, 0.0)
-    gust_pred = np.round(gust_pred, 2)
+        # predict wind gust
+        lr_scaled_gust = lr_gust.predict(scaledx)
+        lr_gust_pred = float(lr_scaled_gust.squeeze())
+        lr_gust_pred = np.maximum(lr_gust_pred, 0.0)
+        return np.round(lr_gust_pred, 2)
+
+    def lr_dir():
+        data = np.array([
+            mainland_temp,
+            humidity,
+            wind_speed,
+            wind_gust,
+            pressure,
+            precipitation,
+            bay_temp,
+            salinity,
+            lbi_temp,
+            onshore_flag,
+            upwelling_flag,
+        ]).reshape(1, -1)
+
+        scaledx = scaler_x.transform()
+
+        #predict
+        lr_scaled_dir = lr_dir.predict(scaledx)
+        lr_dir_pred = float(lr_scaled_dir.squeeze())
+        lr_dir_pred = np.maximum(lr_dir_pred)
+        return np.round(lr_dir_pred, 2)
+
+    def lstm_wind():
+        
 
     if onshore_flag == 1:
         onshore_flag = "Yes!"

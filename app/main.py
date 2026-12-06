@@ -186,11 +186,6 @@ def south_barnegat_input(request: Request, model: str = Form(), observed_time: s
     ocean_temp = round(ocean_temp, 2)
     upwelling_flag = 0
 
-    onshore_degrees = [8, 7, 6, 4, 3, 2, 1]
-    onshore_flag = 0
-    if wind_dir_bin in onshore_degrees:
-        onshore_flag = 1
-
     # Linear predictions
     def lr_wind():
         # Input data into one array
@@ -265,8 +260,52 @@ def south_barnegat_input(request: Request, model: str = Form(), observed_time: s
         lr_dir_pred = np.maximum(lr_dir_pred)
         return np.round(lr_dir_pred, 2)
 
-    def lstm_wind():
-        
+    def lr_onshore():
+        data = np.array([
+            mainland_temp,
+            humidity,
+            wind_dir_bin,
+            wind_speed,
+            wind_speed,
+            wind_gust,
+            pressure,
+            precipitation,
+            bay_temp,
+            salinity,
+            lbi_temp,
+            upwelling_flag
+        ]).reshape(1, -1)
+
+        scaledx = scaler_x.transform()
+        # predict
+        lr_scaled_onshore = lr_onshore.predict(scaledx)
+        lr_onshore_pred = float(lr_scaled_onshore.squeeze())
+        return np.round(lr_onshore_pred)
+
+    def derived_onshore():
+        onshore_degrees = [8, 7, 6, 4, 3, 2, 1]
+        onshore_flag = 0
+        if wind_dir_bin in onshore_degrees:
+            onshore_flag = 1
+    
+    if model == "lr":
+        wind_pred = lr_wind()
+        gust_pred = lr_gust()
+        dir_pred = lr_dir()
+        onshore_flag = lr_onshore()
+
+    elif model == "lstm":
+        pass
+
+    else: # Default 
+        wind_pred = lr_wind()
+        gust_pred = lr_gust()
+        dir_pred = wind_dir
+        derived_onshore()
+
+    wind_dir_bin = direction_map[dir_pred]
+    direction_deg = allowed_dirs_deg[wind_dir_bin]
+    direction_label = compass[wind_dir_bin]
 
     if onshore_flag == 1:
         onshore_flag = "Yes!"
@@ -419,4 +458,4 @@ def south_barnegat_input(request: Request, model: str = Form(), observed_time: s
     headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
 
 
-    return templates.TemplateResponse(request, "south-barnegat.html", {"request": request, "data": data, "active_page": "south-barnegat", "csv_text": csv_text, "csv_filename": filename})
+    return templates.TemplateResponse(request, "south-barnegat.html", {"request": request, "data": data, "model": model, "active_page": "south-barnegat", "csv_text": csv_text, "csv_filename": filename})

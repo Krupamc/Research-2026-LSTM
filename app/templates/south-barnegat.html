@@ -6,6 +6,10 @@
     <div class="popup_box">
         <h2>Wind Prediction Results:</h2>
         <div class="paragraph">
+            {% if model == "naive" %}
+            <p>The weather is the exact "same"... This is most likely not true.</p>
+
+            {% elif model == "default" or None %}
             <p><b>Predicted wind speed:</b> {{ data["wind_pred"] }} (mph)</p>
             <p><b>Predicted wind gust:</b> {{ data["gust_pred"] }} (mph)</p>
             <p><b>Predicted direction:</b> {{ data["direction"]["degree"] }}° ({{ data["direction"]["label"] }})</p>
@@ -14,6 +18,7 @@
             <p><b>{{ data["description"] }}</b></p>
             <p><b>Bay:</b> {{ data["sea"] }}</p>
             <p><b>Land:</b> {{ data["land"] }} </p>
+            {% endif %}
             
         </div>
         <button type="button" class="button" id="download_csv">Download CSV</button>
@@ -94,7 +99,7 @@
             </fieldset>
 
             <fieldset> <!-- Temp choice-->
-                <legend>Temperature Units</legend>
+                <legend>Units and Model</legend>
                 <!-- Choose Air-->
                 <div class="form_field">
                     <label for="air_in_celsius">Air temperature units</label>
@@ -109,6 +114,16 @@
                     <select id="water_in_celsius" name="water_in_celsius" required>
                         <option value="false">Fahrenheit (°F)</option>
                         <option value="true" selected>Celsius (°C)</option>
+                    </select>
+                </div>
+                <!-- Choose Model-->
+                <div class="form_field">
+                    <label for="model">Model:</label>
+                    <select id="model" name="model" required>
+                        <option value="default">Default Models</option>
+                        <option value="lr">Linear Regression</option>
+                        <option value="lstm">Long Short-Term Memory Model</option>
+                        <option value="naive">Naive Persistence</option>
                     </select>
                 </div>
             </fieldset>

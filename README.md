@@ -29,7 +29,7 @@ You can try out the model for yourself here: [onshore.krupamlab.com](https://ons
   - [Executable Program Installation](#executable-program-installation)
   - [Python Installation](#python-installation)
 - [How to Run](#how-to-run)
-  - [Executable Program](#executable-program)
+  - [Exec#gram](#executable-program)
   - [Python Program](#python-program)
   - [The Website](#the-website)
 - [Limitations](#limitations)
@@ -143,9 +143,13 @@ All data are combined into a single time‑indexed CSV with one row per hour.
 ---
 
 ## Prediction Website:
-Test out the project yourself at [my website!](https://onshore.krupamlab.com/) This website is meant to be used as a user-friendlier version of this Github repo to the general public and whoever I want to quickly explain this project. It contains several pages that explain the project (similar to my paper) but in a less-formal and easier to understand tone. I also have the prediction model on there as well as a historical replay feature page. The prediction page works just like the terminal program but in the web and accessible from any device with a browser! The replay page lets you look at all the testing and predictions used for the models to see just how accurate the models are with the real world data. This page shows predicted data and the recorded data for a certain timestamped forecast. Users can change what forecast they are looking at using buttons or a slider.
-<img width="1706" height="1202" alt="image" src="https://github.com/user-attachments/assets/a0e004ef-88a1-437f-89bd-11d95924f0ee" />
-<img width="835" height="740" alt="image" src="https://github.com/user-attachments/assets/284a7d12-0a1a-4b9f-b271-ed344c0d79e1" />
+Test out the project yourself at [my website!](https://onshore.krupamlab.com/) This website is meant to be used as a user-friendlier version of this Github repo to the general public and whoever I want to quickly explain this project. It contains several pages that explain the project (similar to my paper) but in a less-formal and easier to understand tone. I also have the prediction model on there as well as a historical replay feature page. The prediction page works just like the terminal program but in the web and accessible from any device with a browser! The replay page lets you look at all the testing and predictions used for the models to see just how accurate the models are with the real world data. This page shows predicted data and the recorded data for a certain timestamped forecast. Users can change what forecast they are looking at using buttons or a slider. On the website there is also an option to choose what model you use (default, linear regression or naive persistence) and then predict. You can also download your predictions as a CSV. The website also takes the wind prediction and runs it through the Beaufort Scale to give a description of the land and sea.
+<img width="2237" height="1150" alt="image" src="https://github.com/user-attachments/assets/2f46d39b-bbe5-44ce-86b5-73ac10dd0857" />
+<img width="1580" height="931" alt="image" src="https://github.com/user-attachments/assets/f9f129bd-b397-4e86-b06d-283ff88451d4" />
+<img width="1062" height="1072" alt="image" src="https://github.com/user-attachments/assets/93041754-7319-4523-b006-7eb4ef2aa69c" />
+<img width="332" height="187" alt="image" src="https://github.com/user-attachments/assets/9c829d89-f2ed-4dfd-be5f-44635768c61b" />
+<img width="607" height="772" alt="image" src="https://github.com/user-attachments/assets/5ba17f02-16b1-4106-88f7-21f5d4079043" />
+
 
 
 ---
@@ -402,14 +406,14 @@ Once you give the program the weather conditions and it predicts what is going t
 <img width="1312" height="502" alt="image" src="https://github.com/user-attachments/assets/aaf0dcbb-40ca-4940-bee9-824bb7220083" />
 10. The program is now running and ready for your inputs!
 
-### Website
+### The Website
 Docker (linux): 
 - Make sure docker is installed (this is not a docker guide. Check out their [https://docs.docker.com/engine/install/](docs)). - Open folder
   - Edit the .env file for what port you want the website run on. Edit the "FASTAPI_PORT" value (default is 8001)
 <img width="1105" height="135" alt="image" src="https://github.com/user-attachments/assets/c9f94908-0da2-4b80-ad19-374937d18eaa" />
 
--Run docker compose up -d (-d flag is for detached mode or running in background. To watch for any errors, run without flag) 
-  - If it does not work, try running it with "sudo in front of it.
+-Run docker compose up -d (-d flag is for detached (daemon) mode or running in background. To watch for any errors, run without flag) 
+  - If it does not work, try running it with `sudo` in front of it.
   - To turn off, run docker compose down (-v flag will delete all of the containers fully. Does not delete the repo folder) 
 <img width="1458" height="240" alt="image" src="https://github.com/user-attachments/assets/31c2365b-c8d9-421e-b2ab-635f9f4e94f9" />
 - Navigate to your browser and then to http://127.0.0.1:8001 (or change the port or the numbers after the colon)

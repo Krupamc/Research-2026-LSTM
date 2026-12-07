@@ -93,6 +93,7 @@
             <h2>Enter Current Weather Conditions</h2>
 
             <p>Enter observations from the same time.</p>
+            <p class="station_key"><span class=key_swatch></span> Filled automatically from National Weather Service Stations (Mount Holly and the 44091 Buoy)</p>
 
             <fieldset>
                 <legend>Time</legend>
@@ -220,4 +221,12 @@
         </form>
     </div>
 </div>
+
+<script>
+    document.querySelectorAll(".from_station").forEach(el => {
+        const clear = () => el.classList.remove("from_station");
+        el.addEventListener("input", clear);
+        el.addEventListener("change", clear);
+    });
+</script>
 {% endblock %}

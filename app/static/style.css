@@ -359,7 +359,29 @@ button.nav_item {
 }
 
 /* values filled from the station */
-.form_field input.from
+.form_field input.from_station,
+.form_field select.from_station {
+    background-color: #fff3c4;
+    border-color: var(--accent-color);
+    color: #111
+}
+
+.station_key {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+
+}
+
+.key_swatch {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background-color: #fff3c4;
+    border: 3px solid var(--accent-color);
+}
 
 button,
 input,
@@ -428,7 +450,7 @@ textarea {
 .replay_section h3 {
     margin: 0 0 16px;
     font-size: 24px;
-    color: var var(--accent-color);
+    color: var(--accent-color);
 }
 
 .replay_section p {

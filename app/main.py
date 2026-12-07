@@ -35,11 +35,6 @@ p_lr_gust = load(os.path.join(model_dir, "wind_gust_linear.joblib"))
 p_lr_dir = load(os.path.join(model_dir, "wind_dir_linear.joblib"))
 p_lr_onshore = load(os.path.join(model_dir, "onshore_linear.joblib"))
 
-p_lstm_speed = load(os.path.join(model_dir, "wind_speed_lstm.joblib"))
-p_lstm_gust = load(os.path.join(model_dir, "wind_gust_lstm.joblib"))
-p_lstm_dir = load(os.path.join(model_dir, "wind_dir_lstm.joblib"))
-p_lstm_onshore = load(os.path.join(model_dir, "onshore_lstm.joblib"))
-
 @app.exception_handler(HTTPException)
 async def not_found(request: Request, exc: HTTPException):
     if exc.status_code == 404:

@@ -358,6 +358,9 @@ button.nav_item {
     min-width: 0;
 }
 
+/* values filled from the station */
+.form_field input.from
+
 button,
 input,
 select,

@@ -4,12 +4,13 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from fastapi.exception_handlers import http_exception_handler
-import os, csv, io
+import os, csv, io, requests
 from pathlib import Path
 from joblib import load
 import numpy as np
 import pandas as pd
 from datetime import datetime
+from time import monotonic
 
 # Turn on 
 # fastapi dev --host 0.0.0.0  --port 8002 app/main.py
@@ -51,7 +52,7 @@ def robots_txt():
 User-agent: *
 
 Allow: /
-
+Deny: /api
 """
 
 
@@ -69,7 +70,7 @@ def results(request: Request):
 
 @app.get("/south-barnegat", response_class=HTMLResponse)
 def south_barnegat(request: Request):
-    return templates.TemplateResponse(request, "south-barnegat.html", {"request": request, "active_page": "south-barnegat"})
+    return templates.TemplateResponse(request, "south-barnegat.html", {"request": request, "weather": weather_api(), "buoy": buoy_api(), "active_page": "south-barnegat"})
 
 @app.get("/replay", response_class=HTMLResponse)
 def historical_replay(request: Request, index: int = Query(default=0, ge=0)):
@@ -238,12 +239,13 @@ def bin_to_degrees(bin):
     return float(bin) * 22.5 % 360
 
 def degrees_to_label(degrees): # categorize based on cloest label
+    if degrees is None:
+        return None
     shifted = (degrees % 360) + 11.25
     index = int(shifted // 22.5) % len(compass) 
     return compass[index]
 def f_to_c(temp):
     return round((temp - 32) * 5.0 /9.0, 2)
-
 # precict with any # of features
 def predict(model, *features):
     x = scaler_x.transform(np.array(features, dtype=float).reshape(1, -1))
@@ -400,3 +402,74 @@ def south_barnegat_input(request: Request, model: str = Form(), observed_time: s
 
 
     return templates.TemplateResponse(request, "south-barnegat.html", {"request": request, "data": data, "model": model, "active_page": "south-barnegat", "csv_text": csv_text, "csv_filename": filename})
+
+# Weather Cache
+_weather_cache = {
+    "expires": 0,
+    "data": None
+}
+_buoy_cache = {
+    "expires": 0,
+    "data": None
+}
+
+def obs_value(props, key):
+    return (props.get(key) or {}).get("value")
+def kmh_to_mph(v):  
+    return None if v is None else round(v / 1.609344, 2)
+def pa_to_inhg(v):  
+    return None if v is None else round(v * 0.00029530, 2)
+def mm_to_in(v):    
+    return None if v is None else round(v / 25.4, 2)
+
+@app.get("/api/weather/land")
+def weather_api():  
+    weather_station = "KWRI"
+    headers = {
+        "User-Agent": "https://onshore.krupamlab.com (krupam@krupamlab.com)",
+        "Accept": "application/json"
+    }
+
+    if monotonic() < _weather_cache["expires"]:
+        return _weather_cache["data"]
+
+    try:
+        response = requests.get(f"https://api.weather.gov/stations/{weather_station}/observations/latest?require_qc=false", headers=headers, timeout=5)
+        response.raise_for_status()
+
+    except (requests.RequestException, ValueError):
+        return _weather_cache["data"]
+
+    props = response.json()["properties"]
+
+    # convert 
+    wind_direction = (props.get("windDirection") or {}).get("value")
+    props["windDirection"] = {"value": degrees_to_label(wind_direction) if wind_direction is not None else None}
+
+    props["windSpeed"]["value"] = kmh_to_mph(obs_value(props, "windSpeed"))
+    props["windGust"]["value"] = kmh_to_mph(obs_value(props, "windGust"))
+    props["seaLevelPressure"]["value"] = pa_to_inhg(obs_value(props, "seaLevelPressure"))
+    props["precipitationLastHour"]["value"] = mm_to_in(obs_value(props, "precipitationLastHour"))
+    
+    return props
+
+@app.get("/api/weather/buoy")
+def buoy_api():  
+    weather_station = "44091"
+    headers = {
+        "User-Agent": "https://onshore.krupamlab.com (krupam@krupamlab.com)",
+        "Accept": "application/json"
+    }
+
+    if monotonic() < _buoy_cache["expires"]:
+        return _buoy_cache["data"]
+
+    try:
+        response = requests.get(f"https://api.weather.gov/stations/{weather_station}/observations/latest?require_qc=false", headers=headers, timeout=5)
+        response.raise_for_status()
+
+    except (requests.RequestException, ValueError):
+        return _buoy_cache["data"]
+
+    data = response.json()["properties"]
+    return(data)

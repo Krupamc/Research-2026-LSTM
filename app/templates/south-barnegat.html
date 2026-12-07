@@ -1,5 +1,11 @@
 {% extends "layout.html" %}
 {% block content %}
+
+<!-- Macro to know if we use nws data -->
+{% macro live(key) -%}
+{%- if weather and weather[key] and weather[key]['value'] is not none -%}from_station{%- endif -%}
+{%- endmacro %}
+
 {% if data %}
 <!-- Popup -->
 <div class="popup_overlay">
@@ -131,28 +137,28 @@
                 <!-- Temp -->
                 <div class="form_field">
                     <label for="mainland_temp">Air Temperature</label>
-                    <input type="number" id="mainland_temp" name="mainland_temp" step="0.1" value="25.0" required>
+                    <input type="number" id="mainland_temp" name="mainland_temp" step="0.1" class="{{ live('temperature') }}" value="{{ (weather['temperature']['value'] or 25.0) | round(2) }}" required>
                 </div>
 
                 <!-- Humidity -->
                 <div class="form_field">
                     <label for="humidity">Humidity (%)</label>
-                    <input type="number" id="humidity" name="humidity" min="0" max="100" step="0.1" value="50" required>
+                    <input type="number" id="humidity" name="humidity" min="0" max="100" step="0.1" class="{{ live('relativeHumidity') }}" value="{{ (weather['relativeHumidity']['value'] or 50) | round(2) }}" required>
                 </div>
 
-                <!-- Wind Direction -->
+               {% set current_dir = weather["windDirection"]["value"] if weather and weather["windDirection"] else none %}
+
                 <div class="form_field">
                     <label for="wind_dir">Wind direction (Cardinal)</label>
-                    <select id="wind_dir" name="wind_dir" required>
-                        <option value="" disabled selected>Select a direction</option>
-
+                    <select id="wind_dir" name="wind_dir" class="{{ 'from_station' if current_dir is not none else ''}}" required>
+                        <option value="" disabled {% if current_dir is none %}selected{% endif %}>Select a direction</option>
                         {% for direction in [
                             "N", "NNE", "NE", "ENE",
                             "E", "ESE", "SE", "SSE",
                             "S", "SSW", "SW", "WSW",
                             "W", "WNW", "NW", "NNW"
                         ] %}
-                            <option value="{{ direction }}">{{ direction }}</option>
+                            <option value="{{ direction }}" {% if direction == current_dir %}selected{% endif %}>{{ direction }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -160,25 +166,25 @@
                 <!-- Wind Speed -->
                 <div class="form_field">
                     <label for="wind_speed">Wind Speed (mph)</label>
-                    <input type="number" id="wind_speed" name="wind_speed" min="0" step="0.1" value="5.0" required>
+                    <input type="number" id="wind_speed" name="wind_speed" min="0" step="0.1" class="{{ live('windSpeed') }}" value="{{ (weather['windSpeed']['value'] or 5.0) | round(2) }}" required>
                 </div>
 
                 <!-- Wind Gust -->
                 <div class="form_field">
                     <label for="wind_gust">Wind Gust (mph)</label>
-                    <input type="number" id="wind_gust" name="wind_gust" min="0" step="0.1" value="10.0" required>
+                    <input type="number" id="wind_gust" name="wind_gust" min="0" step="0.1" class="{{ live('windGust') }}" value="{{ (weather['windGust']['value'] or 10.0) | round(2) }}" required>
                 </div>
 
                 <!-- Pressure -->
                 <div class="form_field">
                     <label for="pressure">Air pressure (inHg)</label>
-                    <input type="number" id="pressure" name="pressure" min="0" step="0.01" value="29.95" required>
+                    <input type="number" id="pressure" name="pressure" min="0" step="0.01" class="{{ live('seaLevelPressure') }}" value="{{ (weather['seaLevelPressure']['value'] or 29.95) | round(4) }}" required>
                 </div>
 
                 <!-- Precipitation -->
                 <div class="form_field">
                     <label for="precipitation">Precipitation (in)</label>
-                    <input type="number" id="precipitation" name="precipitation" min="0" step="0.01" value="0.00" required>
+                    <input type="number" id="precipitation" name="precipitation" min="0" step="0.01" class="{{ live('precipitationLastHour')}}" value="{{ (weather['precipitationLastHour']['value'] or 0.00) | round(2) }}" required>
                 </div>
             </fieldset>
 
@@ -206,7 +212,7 @@
 
                 <div class="form_field">
                     <label for="ocean_temp">Ocean Water Temperature</label>
-                    <input type="number" id="ocean_temp" name="ocean_temp" step="0.1" value="20.00" required>
+                    <input type="number" id="ocean_temp" name="ocean_temp" step="0.1" class=" live('temperature')" value="{{ (buoy['temperature']['value'] or 20.00) | round(2) }}" required>
                 </div>
             </fieldset>
 

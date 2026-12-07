@@ -1,4 +1,3 @@
-from tensorflow import keras # type: ignore
 from fastapi import FastAPI, Request, Form, Query, HTTPException
 from fastapi.responses import PlainTextResponse, HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
@@ -15,9 +14,6 @@ from datetime import datetime
 # Turn on 
 # fastapi dev --host 0.0.0.0  --port 8002 app/main.py
 # Start server: uvicorn main:app --reload
-
-# Get tensorflow to shutup
-os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 
 app = FastAPI(title="Onshore Wind Model Predictions!")
 
@@ -151,127 +147,122 @@ def historical_replay(request: Request, index: int = Query(default=0, ge=0)):
 
     return templates.TemplateResponse(request, "replay.html", {"active_page": "replay", "forecast": forecast, "index": index, "total": len(df)})
 
+compass = [
+    "N","NNE","NE","ENE",
+    "E","ESE","SE","SSE",
+    "S","SSW","SW","WSW",
+    "W","WNW","NW","NNW"
+]
+
+direction_map = {label: i for i, label in enumerate(compass)}
+onshore_bins = [8, 7, 6, 4, 3, 2, 1]
+
+# Beaufort Scaledd
+beaufort = {
+    "Calm": {
+        "Force": 0,
+        "mph": (0, 1),
+        "Sea": "Sea like a mirror.",
+        "Land": "Calm; smoke rises vertically.",
+    },
+    "Light Air": {
+        "Force": 1,
+        "mph": (1, 3),
+        "Sea": "Ripples with the appearance of scales are formed, but without foam crests.",
+        "Land": "Direction of wind shown by smoke drift, but not by wind vanes.",
+    },
+    "Light Breeze": {
+        "Force": 2,
+        "mph": (4, 7),
+        "Sea": "Small wavelets, still short, but more pronounced. Crests have a glassy appearance and do not break.",
+        "Land": "Wind felt on face; leaves rustle; ordinary vanes moved by wind.",
+    },
+    "Gentle Breeze": {
+        "Force": 3,
+        "mph": (8, 12),
+        "Sea": "Large wavelets. Crests begin to break. Foam of glassy appearance. Perhaps scattered white horses.",
+        "Land": "Leaves and small twigs in constant motion; wind extends light flag.",
+    },
+    "Moderate Breeze": {
+        "Force": 4,
+        "mph": (13, 18),
+        "Sea": "Small waves, becoming larger; fairly frequent white horses.",
+        "Land": "Raises dust and loose paper; small branches are moved.",
+    },
+    "Fresh Breeze": {
+        "Force": 5,
+        "mph": (19, 24),
+        "Sea": "Moderate waves, taking a more pronounced long form; many white horses are formed.",
+        "Land": "Small trees in leaf begin to sway; crested wavelets form on inland waters.",
+    },
+    "Strong Breeze": {
+        "Force": 6,
+        "mph": (25, 31),
+        "Sea": "Large waves begin to form; the white foam crests are more extensive everywhere.",
+        "Land": "Large branches in motion; whistling heard in telegraph wires; umbrellas used with difficulty.",
+    },
+    "Near Gale": {
+        "Force": 7,
+        "mph": (32, 38),
+        "Sea": "Sea heaps up and white foam from breaking waves begins to be blown in streaks along the direction of the wind.",
+        "Land": "Whole trees in motion; inconvenience felt when walking against the wind.",
+    },
+    "Gale": {
+        "Force": 8,
+        "mph": (39, 46),
+        "Sea": "Moderately high waves of greater length; edges of crests begin to break into spindrift. The foam is blown in well-marked streaks along the direction of the wind.",
+        "Land": "Breaks twigs off trees; generally impedes progress.",
+    },
+    "Severe Gale": {
+        "Force": 9,
+        "mph": (47, 54),
+        "Sea": "High waves. Dense streaks of foam along the direction of the wind. Crests of waves begin to topple, tumble and roll over. Spray may affect visibility.",
+        "Land": "Slight structural damage occurs (chimney-pots and slates removed).",
+    },
+    "Storm": {
+        "Force": 10,
+        "mph": (55, 63),
+        "Sea": "Very high waves with long overhanging crests. The resulting foam, in great patches, is blown in dense white streaks along the direction of the wind. On the whole the surface of the sea takes on a white appearance. The tumbling of the sea becomes heavy and shock-like. Visibility affected.",
+        "Land": "Seldom experienced inland; trees uprooted; considerable structural damage occurs.",
+    },
+    "Violent Storm": {
+        "Force": 11,
+        "mph": (64, 72),
+        "Sea": "Exceptionally high waves (small and medium-size ships might be for a time lost to view behind the waves). The sea is completely covered with long white patches of foam lying along the direction of the wind. Everywhere the edges of the wave crests are blown into froth. Visibility affected.",
+        "Land": "Very rarely experienced; accompanied by wide-spread damage.",
+    },
+    "Hurricane": {
+        "Force": 12,
+        "mph": (73, 83),
+        "Sea": "The air is filled with foam and spray. Sea completely white with driving spray; visibility very seriously affected.",
+        "Land": "Hurricane-force winds. See Saffir-Simpson Hurricane Scale: https://www.weather.gov/mfl/saffirsimpson",
+    },
+}
+
+def bin_to_degrees(bin):
+    return float(bin) * 22.5 % 360
+
+def degrees_to_label(degrees): # categorize based on cloest label
+    shifted = (degrees % 360) + 11.25
+    index = int(shifted // 22.5) % len(compass) 
+    return compass[index]
+def f_to_c(temp):
+    return round((temp - 32) * 5.0 /9.0, 2)
+
+# precict with any # of features
+def predict(model, *features):
+    x = scaler_x.transform(np.array(features, dtype=float).reshape(1, -1))
+    return float(model.predict(x).squeeze())
+
 @app.post("/south-barnegat")
 def south_barnegat_input(request: Request, model: str = Form(), observed_time: str = Form(), mainland_temp: float = Form(), humidity: float = Form(), wind_dir: str = Form(), wind_speed: float = Form(), wind_gust: float = Form(), pressure: float = Form(), precipitation: float = Form(), salinity: float = Form(), lbi_temp: float = Form(), bay_temp: float = Form(), ocean_temp: float = Form(), air_in_celsius: bool = Form(), water_in_celsius: bool = Form()):
-    compass = [
-        "N","NNE","NE","ENE",
-        "E","ESE","SE","SSE",
-        "S","SSW","SW","WSW",
-        "W","WNW","NW","NNW"
-    ]
-
-    direction_map = {label: i for i, label in enumerate(compass)}
-    onshore_bins = [8, 7, 6, 4, 3, 2, 1]
-
-    # Beaufort Scaledd
-        beaufort = {
-            "Calm": {
-                "Force": 0,
-                "mph": (0, 1),
-                "Sea": "Sea like a mirror.",
-                "Land": "Calm; smoke rises vertically.",
-            },
-            "Light Air": {
-                "Force": 1,
-                "mph": (1, 3),
-                "Sea": "Ripples with the appearance of scales are formed, but without foam crests.",
-                "Land": "Direction of wind shown by smoke drift, but not by wind vanes.",
-            },
-            "Light Breeze": {
-                "Force": 2,
-                "mph": (4, 7),
-                "Sea": "Small wavelets, still short, but more pronounced. Crests have a glassy appearance and do not break.",
-                "Land": "Wind felt on face; leaves rustle; ordinary vanes moved by wind.",
-            },
-            "Gentle Breeze": {
-                "Force": 3,
-                "mph": (8, 12),
-                "Sea": "Large wavelets. Crests begin to break. Foam of glassy appearance. Perhaps scattered white horses.",
-                "Land": "Leaves and small twigs in constant motion; wind extends light flag.",
-            },
-            "Moderate Breeze": {
-                "Force": 4,
-                "mph": (13, 18),
-                "Sea": "Small waves, becoming larger; fairly frequent white horses.",
-                "Land": "Raises dust and loose paper; small branches are moved.",
-            },
-            "Fresh Breeze": {
-                "Force": 5,
-                "mph": (19, 24),
-                "Sea": "Moderate waves, taking a more pronounced long form; many white horses are formed.",
-                "Land": "Small trees in leaf begin to sway; crested wavelets form on inland waters.",
-            },
-            "Strong Breeze": {
-                "Force": 6,
-                "mph": (25, 31),
-                "Sea": "Large waves begin to form; the white foam crests are more extensive everywhere.",
-                "Land": "Large branches in motion; whistling heard in telegraph wires; umbrellas used with difficulty.",
-            },
-            "Near Gale": {
-                "Force": 7,
-                "mph": (32, 38),
-                "Sea": "Sea heaps up and white foam from breaking waves begins to be blown in streaks along the direction of the wind.",
-                "Land": "Whole trees in motion; inconvenience felt when walking against the wind.",
-            },
-            "Gale": {
-                "Force": 8,
-                "mph": (39, 46),
-                "Sea": "Moderately high waves of greater length; edges of crests begin to break into spindrift. The foam is blown in well-marked streaks along the direction of the wind.",
-                "Land": "Breaks twigs off trees; generally impedes progress.",
-            },
-            "Severe Gale": {
-                "Force": 9,
-                "mph": (47, 54),
-                "Sea": "High waves. Dense streaks of foam along the direction of the wind. Crests of waves begin to topple, tumble and roll over. Spray may affect visibility.",
-                "Land": "Slight structural damage occurs (chimney-pots and slates removed).",
-            },
-            "Storm": {
-                "Force": 10,
-                "mph": (55, 63),
-                "Sea": "Very high waves with long overhanging crests. The resulting foam, in great patches, is blown in dense white streaks along the direction of the wind. On the whole the surface of the sea takes on a white appearance. The tumbling of the sea becomes heavy and shock-like. Visibility affected.",
-                "Land": "Seldom experienced inland; trees uprooted; considerable structural damage occurs.",
-            },
-            "Violent Storm": {
-                "Force": 11,
-                "mph": (64, 72),
-                "Sea": "Exceptionally high waves (small and medium-size ships might be for a time lost to view behind the waves). The sea is completely covered with long white patches of foam lying along the direction of the wind. Everywhere the edges of the wave crests are blown into froth. Visibility affected.",
-                "Land": "Very rarely experienced; accompanied by wide-spread damage.",
-            },
-            "Hurricane": {
-                "Force": 12,
-                "mph": (73, 83),
-                "Sea": "The air is filled with foam and spray. Sea completely white with driving spray; visibility very seriously affected.",
-                "Land": "See Saffir-Simpson Hurricane Scale: https://www.weather.gov/mfl/saffirsimpson",
-            },
-        }
-
-    def bin_to_degrees(bin):
-        return float(bin) * 22.5 % 360
-
-    def degrees_to_label(degrees): # categorize based on cloest label
-        shifted = (degrees % 360) + 11.25
-        index = int(shifted // 22.5) % len(compass) 
-        return compass[index]
-
+    # convert
     if air_in_celsius is False:
-        mainland_temp = round((mainland_temp - 32) * 5.0 / 9.0, 2)
-        lbi_temp = round((lbi_temp - 32) * 5.0/9.0, 2)
+        mainland_temp = f_to_c(mainland_temp)
+        lbi_temp = f_to_c(lbi_temp)
     if water_in_celsius is False:
-        ocean_temp = round((ocean_temp - 32) * 5.0/9.0, 2)
-        bay_temp = round((bay_temp - 32) * 5.0/9.0, 2)
-
-    # Map direction convert.
-    wind_dir_bin = direction_map[wind_dir]
-
-    # Naive
-    def derived_onshore(dir):
-        onshore_degrees = [8, 7, 6, 4, 3, 2, 1]
-        onshore_flag = 0
-        if dir in onshore_degrees:
-            onshore_flag = 1
-        return onshore_flag
-
-    print("Variables Recieved")
+        ocean_temp = f_to_c(ocean_temp)
+        bay_temp = f_to_c(bay_temp)
 
     #rounding
     mainland_temp = round(mainland_temp, 2)
@@ -285,214 +276,54 @@ def south_barnegat_input(request: Request, model: str = Form(), observed_time: s
     lbi_temp = round(lbi_temp, 2)
     ocean_temp = round(ocean_temp, 2)
     upwelling_flag = 0
-    onshore_flag = derived_onshore(wind_dir_bin)
 
-    # Linear predictions
-    def lr_wind():
-        # Input data into one array
-        data = np.array([
-            mainland_temp,
-            humidity,
-            wind_dir_bin,
-            wind_gust,
-            pressure,
-            precipitation,
-            bay_temp,
-            salinity,
-            lbi_temp,
-            ocean_temp,
-            onshore_flag,
-            upwelling_flag,
-        ]).reshape(1, -1)
+    # Map direction convert.
+    wind_dir_bin = direction_map[wind_dir]
+    onshore_input = int(wind_dir_bin in onshore_bins)
 
-        scaledx = scaler_x.transform(data)
+    # Naive
+    def derived_onshore(dir):
+        onshore_degrees = [8, 7, 6, 4, 3, 2, 1]
+        onshore_flag = 0
+        if dir in onshore_degrees:
+            onshore_flag = 1
+        return onshore_flag
 
-        # Predict wind
-        lr_scaled_wind = p_lr_speed.predict(scaledx)
-        lr_wind_pred = float(lr_scaled_wind.squeeze())
-        lr_wind_pred = np.maximum(lr_wind_pred, 0.0)
-        return np.round(lr_wind_pred, 2)
+    print("Variables Recieved")
 
-    def lr_gust():
-        # Input into another array
-        data = np.array([
-            mainland_temp,
-            humidity,
-            wind_dir_bin,
-            wind_speed,
-            pressure,
-            precipitation,
-            bay_temp,
-            salinity,
-            lbi_temp,
-            ocean_temp,
-            onshore_flag,
-            upwelling_flag,
-        ]).reshape(1, -1)
-
-        scaledx = scaler_x.transform(data)
-
-        # predict wind gust
-        lr_scaled_gust = p_lr_gust.predict(scaledx)
-        lr_gust_pred = float(lr_scaled_gust.squeeze())
-        lr_gust_pred = np.maximum(lr_gust_pred, 0.0)
-        return np.round(lr_gust_pred, 2)
-
-    def lr_dir():
-        data = np.array([
-            mainland_temp,
-            humidity,
-            wind_speed,
-            wind_gust,
-            pressure,
-            precipitation,
-            bay_temp,
-            salinity,
-            lbi_temp,
-            ocean_temp,
-            onshore_flag,
-            upwelling_flag,
-        ]).reshape(1, -1)
-
-        scaledx = scaler_x.transform(data)
-
-        #predict
-        lr_scaled_dir = p_lr_dir.predict(scaledx)
-        lr_dir_pred = float(lr_scaled_dir.squeeze())
-        lr_dir_pred = np.maximum(lr_dir_pred, 0.0)
-        return np.round(lr_dir_pred, 2)
-    
-    def lr_onshore():
-        data = np.array([
-            mainland_temp,
-            humidity,
-            wind_dir_bin,
-            wind_speed,
-            wind_gust,
-            pressure,
-            precipitation,
-            bay_temp,
-            salinity,
-            lbi_temp,
-            ocean_temp,
-            upwelling_flag
-        ]).reshape(1, -1)
-
-        scaledx = scaler_x.transform(data)
-        # predict
-        lr_scaled_onshore = p_lr_onshore.predict(scaledx)
-        lr_onshore_pred = float(lr_scaled_onshore.squeeze())
-        return np.round(lr_onshore_pred)
-
-    # LSTM
-    def lstm_wind():
-        data = np.array([
-            mainland_temp,
-            humidity,
-            wind_gust,
-            wind_dir_bin,
-            pressure,
-            precipitation,
-            bay_temp,
-            salinity,
-            lbi_temp,
-            ocean_temp,
-            onshore_flag,
-            upwelling_flag
-        ]).reshape(1, -1)
-
-        scaled_wind = scaler_x.transform(data)
-        # Predict
-        scaled_wind = p_lstm_speed.predict(scaled_wind)
-        scaled_wind = float(scaled_wind.squeeze())
-        return np.round(scaled_wind)
-
-    def lstm_gust():
-        data = np.array([
-            mainland_temp,
-            humidity,
-            wind_speed,
-            wind_dir_bin,
-            pressure,
-            precipitation,
-            bay_temp,
-            salinity,
-            lbi_temp,
-            ocean_temp,
-            onshore_flag,
-            upwelling_flag
-        ]).reshape(1, -1)
-
-        scaled_gust = scaler_x.transform(data)
-        scaled_gust = p_lstm_gust.predict(scaled_gust)
-        scaled_gust = float(scaled_gust.squeeze())
-        return np.round(scaled_gust)
-
-    def lstm_dir():
-        data = np.array([
-            mainland_temp,
-            humidity,
-            wind_speed,
-            wind_gust,
-            pressure,
-            precipitation,
-            bay_temp,
-            salinity,
-            lbi_temp,
-            ocean_temp,
-            onshore_flag,
-            upwelling_flag,
-        ]).reshape(1, -1)
-
-        scaled_dir = scaler_x.transform(data)
-        pred_dir = p_lstm_dir.predict(scaled_dir)
-        pred_dir = float(pred_dir.squeeze())
-        return np.round(pred_dir)
-
-    def lstm_onshore():
-        data = np.array([
-            mainland_temp,
-            humidity,
-            wind_speed,
-            wind_gust,
-            wind_dir_bin,
-            pressure,
-            precipitation,
-            bay_temp,
-            salinity,
-            lbi_temp,
-            ocean_temp,
-            upwelling_flag
-        ]).reshape(1, -1)
-
-        scaled_onshore = scaler_x.transform(data)
-        pred_onshore = p_lstm_onshore.predict(scaled_onshore)
-        pred_onshore = float(pred_onshore.squeeze())
-        return np.round(pred_onshore)
-    
-    if model == "lr":
-        wind_pred = lr_wind()
-        gust_pred = lr_gust()
-        dir_pred = lr_dir()
-        onshore_pred = lr_onshore()
-
-    elif model == "lstm":
-        wind_pred = lstm_wind()
-        gust_pred = lstm_gust()
-        dir_pred = lstm_dir()
-        onshore_pred = lstm_onshore()
-
-    elif model == "naive":
+    if model == "naive":
         wind_pred = wind_speed
         gust_pred = wind_gust
         dir_pred = wind_dir_bin
         onshore_pred = derived_onshore(wind_dir_bin)
+        print("Naive")
 
-    else: # Default 
-        wind_pred = lr_wind
-        gust_pred = lr_gust
-        dir_pred = wind_dir_bin
-        onshore_flag = derived_onshore(wind_dir_bin)
+    else:
+        wind_pred = round(max(predict(
+            p_lr_speed, mainland_temp, humidity, wind_dir_bin, wind_gust,
+            pressure, precipitation, bay_temp, salinity, lbi_temp, ocean_temp, onshore_input, upwelling_flag
+        ), 0.0), 2)
+
+        gust_pred = round(max(predict(
+            p_lr_gust, mainland_temp, humidity, wind_dir_bin, wind_speed,
+            pressure, precipitation, bay_temp, salinity, lbi_temp, ocean_temp, onshore_input, upwelling_flag
+        ), 0.0), 2)
+
+        if model == "lr":
+            dir_pred = predict(
+                p_lr_dir, mainland_temp, humidity, wind_speed, wind_gust,
+                pressure, precipitation, bay_temp, salinity, lbi_temp, ocean_temp, onshore_input, upwelling_flag
+            )
+
+            onshore_pred = predict(
+                p_lr_onshore, mainland_temp, humidity, wind_dir_bin, wind_speed, 
+                wind_gust, pressure, precipitation, bay_temp, salinity, lbi_temp, ocean_temp, upwelling_flag
+            )
+            print("LR")
+        else:
+            dir_pred = wind_dir_bin
+            onshore_pred = onshore_input
+            print("Default")
 
     dir_pred = float(np.clip(float(dir_pred), 0, 15))
     onshore_pred = int(np.clip(round(float(onshore_pred)), 0, 1))
@@ -511,23 +342,30 @@ def south_barnegat_input(request: Request, model: str = Form(), observed_time: s
             else: break
         return match, beaufort[match]
 
-    match, beaufort = beaufort_from_mph(wind_pred)
+    beaufort_name, beaufort_info = beaufort_from_mph(wind_pred)
 
     data = {
         "wind_pred": wind_pred,
         "gust_pred": gust_pred,
         "direction": {"degree": direction_deg, "label": direction_label},
         "onshore": onshore_text,
-        "decription": match,
-        "beaufort_scale": beaufort["Force"],
-        "sea": beaufort["Sea"],
-        "land": beaufort["Land"],   
+        "decription": beaufort_name,
+        "beaufort_scale": beaufort_info["Force"],
+        "sea": beaufort_info["Sea"],
+        "land": beaufort_info["Land"],   
     }
     print(data)
+
+    if model == "naive":
+        model = "Naive Persistence"
+    elif model == "lr":
+        model = "Linear Regression"
+    else: model = "Default"
 
     # CSV
     datafields = {
         "observed_time": observed_time,
+        "model": "Naive Persistence" if model == "Naive" "Linear Regression" else model == "Lr",
         "mainland_air_temp (c)": mainland_temp,
         "humidity (%)": humidity,
         "wind_dir_label": direction_label,
@@ -545,10 +383,10 @@ def south_barnegat_input(request: Request, model: str = Form(), observed_time: s
         "pred_dir_label": direction_label,
         "pred_dir_angle": direction_deg,
         "onshore": onshore_text,
-        "wind_decription": match,
-        "beafort_scale": beaufort["Force"],
-        "sea_description": beaufort["Sea"],
-        "land_description": beaufort["Land"],   
+        "wind_decription": beaufort_name,
+        "beafort_scale": beaufort_info["Force"],
+        "sea_description": beaufort_info["Sea"],
+        "land_description": beaufort_info["Land"],   
     }
 
     output = io.StringIO(newline="")

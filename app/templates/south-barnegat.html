@@ -6,9 +6,10 @@
     <div class="popup_box">
         <h2>Wind Prediction Results:</h2>
         <div class="paragraph">
-            {% if model == "naive" %}
-            <p>The weather predicted is the same as the inputed data.</p>
+            {% if model == "Naive Persistence" %}
+            <p class="subtitle">The weather predicted is the same as the inputed data.</p>
             {% endif %}
+            <p><b>Model:</b> {{ model }}</p>
             <p><b>Predicted wind speed:</b> {{ data["wind_pred"] }} (mph)</p>
             <p><b>Predicted wind gust:</b> {{ data["gust_pred"] }} (mph)</p>
             <p><b>Predicted direction:</b> {{ data["direction"]["degree"] }}° ({{ data["direction"]["label"] }})</p>
@@ -119,7 +120,6 @@
                     <select id="model" name="model" required>
                         <option value="default">Default Models (mix)</option>
                         <option value="lr">Linear Regression</option>
-                        <option value="lstm">Long Short-Term Memory Model</option>
                         <option value="naive">Naive Persistence</option>
                     </select>
                 </div>

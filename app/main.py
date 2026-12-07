@@ -160,7 +160,6 @@ def south_barnegat_input(request: Request, model: str = Form(), observed_time: s
         "W": 12, "WNW": 13, "NW": 14, "NNW": 15
     }
 
-    allowed_dirs_deg = np.array([0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5, 180, 202.5, 225, 247.5, 270, 292.5, 315, 337.5])
     compass = [
         "N","NNE","NE","ENE",
         "E","ESE","SE","SSE",
@@ -391,25 +390,25 @@ def south_barnegat_input(request: Request, model: str = Form(), observed_time: s
         wind_pred = lr_wind()
         gust_pred = lr_gust()
         dir_pred = lr_dir()
-        onshore_flag = lr_onshore()
+        onshore_pred = lr_onshore()
 
     elif model == "lstm":
         wind_pred = lstm_wind()
         gust_pred = lstm_gust()
         dir_pred = lstm_dir()
-        onshore_flag = lstm_onshore()
+        onshore_pred = lstm_onshore()
 
     elif model == "naive":
         wind_pred = wind_speed
         gust_pred = wind_gust
         dir_pred = wind_dir
-        onshore_flag = derived_onshore(dir_pred)
+        onshore_pred = derived_onshore(wind_dir_bin)
 
     else: # Default 
-        wind_pred = lr_wind()
-        gust_pred = lr_gust()
-        dir_pred = wind_dir()
-        onshore_flag = derived_onshore(dir_pred)
+        wind_pred = lr_wind
+        gust_pred = lr_gust
+        dir_pred = wind_dir
+        onshore_flag = derived_onshore(wind_dir_bin)
 
     direction_deg = allowed_dirs_deg[dir_pred]
     direction_label = compass[dir_pred]

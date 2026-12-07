@@ -218,15 +218,38 @@
             </fieldset>
 
             <button type="submit" class="button">Predict Wind Conditions</button>
+            <p></p>
+            <button type="reset" class="small_button">Reset Form</button>
         </form>
     </div>
 </div>
 
 <script>
-    document.querySelectorAll(".from_station").forEach(el => {
+    const form = document.querySelector(".prediction_form");
+    const timeInput = document.getElementById("observed_time");
+    const stationFields = Array.from(document.querySelectorAll(".from_station"));
+
+    // pc local time
+    function setNow() {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        timeInput.value = now.toISOString().slice(0, 16);
+    }
+
+    //remove highlight when station value is edited
+    stationFields.forEach(el => {
         const clear = () => el.classList.remove("from_station");
         el.addEventListener("input", clear);
         el.addEventListener("change", clear);
     });
+
+    // bring back highlet on reset
+    form.addEventListener("reset", () => {
+        setTimeout(() => {
+            stationFields.forEach(el => el.classList.add("from_station"));
+            setNow();
+        }, 0);
+    });
+    setNow();
 </script>
 {% endblock %}
